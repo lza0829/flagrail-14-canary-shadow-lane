@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { get, post } from "../api.js";
+import 核证区 from "../Canary.jsx";
 
 export default function 轨贯验() {
   const [rows, setRows] = useState([]);
@@ -10,6 +11,10 @@ export default function 轨贯验() {
     <div>
       <h1 className="题">轨贯验</h1>
       <p className="述">入轨版本 ↔ 下发票 ↔ 回读 ↔ 命运 互证。悬空下发 / 回读拧花 / 回滚无命运 → 不通过。</p>
+
+      <核证区 />
+
+      <h2 className="题" style={{ marginTop: 22 }}>主链贯验记录</h2>
       <div className="行">
         <button onClick={async () => { const g = await post("/贯验"); await 刷(); set讯(g.是否通过 ? "通过" : g.说明); }}>跑贯验</button>
         <button className="次" onClick={() => 刷()}>刷新</button>

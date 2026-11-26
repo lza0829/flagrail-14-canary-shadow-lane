@@ -41,7 +41,9 @@ CREATE TABLE IF NOT EXISTS 回读证 (
   所见版本键 TEXT NOT NULL DEFAULT '',
   结果 TEXT NOT NULL,
   回读时 TEXT NOT NULL,
-  说明 TEXT NOT NULL DEFAULT ''
+  说明 TEXT NOT NULL DEFAULT '',
+  道 TEXT NOT NULL DEFAULT '正式',
+  试跑号 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 命运账 (
   编号 INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,3 +104,10 @@ def 初始化库() -> None:
         )
     conn.commit()
     conn.close()
+
+    # 金丝雀影子道：建自己的表 + 老库迁移 + 空桩正名（幂等）
+    try:
+        from app.modules import 金丝雀影子道 as 雀道
+        雀道.ensure(force=True)
+    except Exception:
+        pass

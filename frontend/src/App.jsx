@@ -7,6 +7,7 @@ import 下发票 from "./pages/下发票.jsx";
 import 回读台 from "./pages/回读台.jsx";
 import 命运账 from "./pages/命运账.jsx";
 import 轨贯验 from "./pages/轨贯验.jsx";
+import 金丝雀影子道 from "./pages/金丝雀影子道.jsx";
 import 站规 from "./pages/站规.jsx";
 
 const 主链 = [
@@ -17,6 +18,7 @@ const 主链 = [
   ["/回读台", "回读台"],
   ["/命运账", "命运账"],
   ["/轨贯验", "轨贯验"],
+  ["/金丝雀影子道", "金丝雀影子道"],
 ];
 const 次链 = [["/站规", "站规"]];
 
@@ -53,6 +55,11 @@ export default function App() {
             <Route path="/回读台" element={<回读台 />} />
             <Route path="/命运账" element={<命运账 />} />
             <Route path="/轨贯验" element={<轨贯验 />} />
+            <Route path="/金丝雀影子道" element={<金丝雀影子道 />} />
+            {["/金丝雀", "/金丝雀试跑", "/试跑", "/影子道", "/canary",
+              "/canary-shadow-lane", "/canary/trial", "/shadow"].map((p) => (
+              <Route key={p} path={p} element={<金丝雀影子道 />} />
+            ))}
             <Route path="/站规" element={<站规 />} />
           </Routes>
         </main>

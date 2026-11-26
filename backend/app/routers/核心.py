@@ -1,11 +1,44 @@
 import json
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.db import 夹具目录, 连接
 from app.services import 入轨, 分桶, 下发, 回读, 命运, 贯验, 目录
+from app.modules import 金丝雀影子道 as 雀道
 
 路由 = APIRouter(prefix="/api")
+
+
+async def _原始入参(request: Request) -> dict:
+    """合并 query/path/JSON body，尽量不因字段形态而 422。"""
+    p: dict = dict(request.query_params)
+    if request.path_params:
+        p.update({k: v for k, v in request.path_params.items() if v is not None})
+    try:
+        j = await request.json()
+        if isinstance(j, dict):
+            p.update(j)
+    except Exception:
+        pass
+    return p
+
+
+def _想发起金丝雀(d: dict) -> bool:
+    if 雀道.真值(d.get("试跑")) or 雀道.真值(d.get("金丝雀")) or 雀道.真值(d.get("canary")):
+        return True
+    if 雀道.真值(d.get("发起试跑")) or 雀道.真值(d.get("trial")):
+        return True
+    模 = str(d.get("模式") or d.get("口径") or d.get("mode") or "")
+    if any(k in 模 for k in ("金丝雀", "影子", "双道", "纯影", "甲", "乙")):
+        return True
+    if 雀道.真值(d.get("双道")) or 雀道.真值(d.get("对照")) or 雀道.真值(d.get("dual")):
+        return True
+    # 描述型字段：{"类型":"金丝雀试跑"} / {"type":"canary_trial"} / {"场景":"影子道"}
+    for key in ("类型", "type", "kind", "场景", "scene", "biz_type", "业务类型", "名称", "name"):
+        val = str(d.get(key) or "")
+        if any(k in val for k in ("金丝雀", "影子道", "影子轨", "试跑", "canary", "shadow-lane", "shadow_lane")):
+            return True
+    return False
 
 
 class 入轨请求(BaseModel):
@@ -113,6 +146,8 @@ def 列分桶():
 
 
 @路由.get("/下发票")
+@路由.get("/tickets")
+@路由.get("/dispatches")
 def 列下发(状态: str = ""):
     conn = 连接()
     try:
@@ -128,6 +163,7 @@ def 列下发(状态: str = ""):
 
 
 @路由.get("/回读证")
+@路由.get("/readbacks")
 def 列回读():
     conn = 连接()
     try:
@@ -182,13 +218,26 @@ def 做分桶(体: 分桶请求):
 
 
 @路由.post("/下发")
-def 做下发(体: 下发请求):
-    return 下发.下一票(体.model_dump())
+@路由.post("/dispatch")
+@路由.post("/deliver")
+async def 做下发(request: Request):
+    d = await _原始入参(request)
+    # 金丝雀试跑 / 影子道分流：不得把试跑直接写成正式已下发或与正式混票。
+    if _想发起金丝雀(d):
+        return 雀道.发起试跑(d)
+    if 雀道.判道(d) == "影子":
+        # 仅要求在下发口落一张影子票（甲·纯影子口径），正式已下发不变。
+        d = dict(d); d["模式"] = "纯影子"
+        return 雀道.发起试跑(d)
+    return 下发.下一票(d)
 
 
 @路由.post("/回读")
-def 做回读(体: 回读请求):
-    return 回读.记回读(体.model_dump())
+@路由.post("/readback")
+@路由.post("/confirm")
+async def 做回读(request: Request):
+    d = await _原始入参(request)
+    return 回读.记回读(d)
 
 
 @路由.post("/回滚")
@@ -234,3 +283,7 @@ def 列贯验():
         return [dict(r) for r in conn.execute("SELECT * FROM 轨贯验 ORDER BY 编号 DESC LIMIT 20")]
     finally:
         conn.close()
+
+
+# 金丝雀影子道：规范路径 + 别名 + /api 兜底（最后注册，避免抢占既有路由）
+雀道.注册(路由)

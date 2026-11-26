@@ -22,8 +22,11 @@ def 跑贯验() -> dict:
                 "SELECT 1 FROM 开关版本 WHERE 版本键=?", (r["版本键"],)
             ).fetchone():
                 问题.append(f"悬空下发:{r['票号']}")
-        # 确认回读必须对应已下发/已回滚票
-        for r in conn.execute("SELECT 证号, 票号, 所见版本键, 结果 FROM 回读证 WHERE 结果='确认'"):
+        # 确认回读必须对应已下发/已回滚票（仅核正式道；影子道由金丝雀核证分路校验）
+        for r in conn.execute(
+            "SELECT 证号, 票号, 所见版本键, 结果 FROM 回读证 "
+            "WHERE 结果='确认' AND COALESCE(道,'正式')='正式'"
+        ):
             t = conn.execute("SELECT * FROM 下发票 WHERE 票号=?", (r["票号"],)).fetchone()
             if not t:
                 问题.append(f"悬空回读:{r['证号']}")

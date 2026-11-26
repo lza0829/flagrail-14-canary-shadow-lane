@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { get, postFixture } from "../api.js";
 
 export default function 下发票() {
@@ -13,6 +14,10 @@ export default function 下发票() {
       <div className="行">
         <button onClick={async () => { await postFixture("下发样例"); await 刷(); set讯("已灌下发样例"); }}>灌下发样例</button>
         <button className="次" onClick={() => 刷()}>刷新</button>
+        <Link className="次" to="/金丝雀影子道" data-testid="去发起试跑"
+          style={{ alignSelf: "center", color: "var(--信)", fontWeight: 600 }}>
+          发起金丝雀试跑（正式票 + 影子票分路） →
+        </Link>
       </div>
       {讯 && <p className="讯">{讯}</p>}
       {!rows.length ? <div className="空态">尚无下发票（需先入轨+分桶）</div> : (
